@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#315b49">
+<title>مهام الأسبوع</title>
+<style>
+:root{--bg:#f3f1e9;--ink:#24382f;--green:#315b49;--muted:#718078;--card:#fffefa;--line:#e5dfd3;--pale:#e8eee8;--gold:#f0d9a7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;padding:env(safe-area-inset-top) 14px calc(26px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:auto}
+header{padding:26px 5px 14px}
+h1{font-size:28px;margin:0 0 7px}
+p{margin:0;color:var(--muted);line-height:1.6}
+.summary{background:var(--green);color:white;border-radius:22px;padding:18px;margin:12px 0 22px}
+.summary h2{font-size:20px;margin:0 0 4px}
+.summary p{color:#e4ece6;font-size:13px}
+.stats{display:flex;justify-content:space-between;gap:10px;margin-top:15px;font-size:14px}
+.track{height:9px;background:#ffffff38;border-radius:20px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:var(--gold);border-radius:20px;transition:width .2s}
+.section-title{font-size:21px;margin:23px 4px 10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:14px;margin:11px 0}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.day h3{font-size:19px;margin:0}
+.count{font-size:12px;color:var(--muted);white-space:nowrap}
+.subhead{font-size:14px;font-weight:700;color:var(--green);margin:12px 2px 5px}
+.task{display:flex;align-items:flex-start;gap:11px;padding:11px 10px;border-radius:13px;background:#f5f4ef;margin-top:7px;line-height:1.65}
+.task input{appearance:none;flex:0 0 23px;width:23px;height:23px;border:2px solid #557564;border-radius:7px;margin:1px 0 0;position:relative;background:white}
+.task input:checked{background:var(--green);border-color:var(--green)}
+.task input:checked:after{content:'✓';position:absolute;color:white;font-weight:800;inset:-2px 0 0;text-align:center;font-size:18px}
+.task.done span{text-decoration:line-through;opacity:.62}
+.amount{display:inline-block;background:var(--pale);color:var(--green);border-radius:8px;padding:1px 8px;font-size:12px;margin-right:7px;white-space:nowrap}
+.day-progress{height:5px;background:#e9e6dd;border-radius:10px;overflow:hidden;margin:4px 1px 9px}
+.day-progress span{display:block;height:100%;width:0;background:#72947f}
+.actions{display:flex;gap:9px;margin:18px 0}
+button{border:1px solid var(--line);background:white;color:var(--ink);padding:12px 14px;border-radius:13px;font-size:14px;flex:1}
+button:active{transform:scale(.99)}
+.foot{text-align:center;color:var(--muted);font-size:12px;line-height:1.7;margin:18px 0 5px}
+@media(min-width:600px){body{padding-left:22px;padding-right:22px}.day{padding:17px}}
+</style>
+</head>
+<body><main>
+<header><h1>قائمة مهام الأسبوع</h1><p>علّم على كل مهمة بعد إنجازها، وتابع تقدمك يومًا بيوم.</p></header>
+<section class="summary">
+<h2>📖 ورد القرآن الكريم</h2>
+<p>الورد نفسه مطلوب كل يوم من الأحد إلى السبت.</p>
+<div class="stats"><strong>إنجاز الورد خلال الأسبوع</strong><strong id="qcount">0 / 21</strong></div>
+<div class="track"><div class="bar" id="qbar"></div></div>
+<div class="stats"><strong>إنجاز كل مهام الأسبوع</strong><strong id="allcount">0 / 0</strong></div>
+<div class="track"><div class="bar" id="allbar"></div></div>
+</section>
+<h2 class="section-title">📅 جدول الأسبوع</h2>
+<div id="days"></div>
+<div class="actions"><button id="reset">إعادة ضبط الأسبوع</button></div>
+<div class="foot">يتم حفظ العلامات تلقائيًا على هذا الجهاز وفي هذا المتصفح.<br>تبدأ قائمة جديدة تلقائيًا مع بداية أسبوع جديد.</div>
+</main>
+<script>
+const quran=[
+ ['q1','مراجعة من أول المصحف','نصف جزء'],
+ ['q2','مراجعة من بداية الجزء ٢١','نصف حزب'],
+ ['q3','تحضير برواية قالون من أول المصحف','نصف حزب']
+];
+const days=[
+ ['الأحد',[['gym','الجيم — ٩:٠٠ صباحًا'],['shifa','كتاب الشفا بتعريف حقوق المصطفى — ٨:٠٠ مساءً']]],
+ ['الاثنين',[['qiraat','قراءات — ٧:٠٠ مساءً'],['gym','الجيم — ٨:٣٠ مساءً']]],
+ ['الثلاثاء',[['gym','الجيم — ٩:٠٠ صباحًا'],['qiraat','قراءات — ٧:٠٠ مساءً'],['football','كرة — ١٠:٠٠ مساءً']]],
+ ['الأربعاء',[['gym','الجيم — ٩:٠٠ صباحًا'],['tafsir','المركز الثقافي: تفسير — ٦:٠٠ مساءً'],['muwatta','الموطأ للإمام مالك وعوارف المعارف — ٨:٠٠ مساءً']]],
+ ['الخميس',[['qiraat','قراءات — ٧:٠٠ مساءً'],['gym','الجيم — ٩:٠٠ مساءً']]],
+ ['الجمعة',[['gym','الجيم — ٤:٠٠ عصرًا']]],
+ ['السبت',[['center','المركز الثقافي — من ٣:٠٠ إلى ٧:٠٠ مساءً'],['rest','إجازة من الجيم']]]
+];
+// ISO week key: data is kept for the current week only, and a new week starts fresh.
+function weekKey(d=new Date()){
+ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ const day=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-day);
+ const yearStart=new Date(Date.UTC(x.getUTCFullYear(),0,1));
+ const week=Math.ceil((((x-yearStart)/86400000)+1)/7);
+ return `${x.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;
+}
+const KEY='weeklyTodoArabic_v2_'+weekKey();
+let state={};try{state=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){} updateStats()}
+function makeTask(id,label,amount=''){
+ const wrap=document.createElement('label');wrap.className='task'+(state[id]?' done':'');
+ const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!state[id];
+ cb.addEventListener('change',()=>{state[id]=cb.checked;wrap.classList.toggle('done',cb.checked);save();updateDayCounts()});
+ const txt=document.createElement('span');txt.textContent=label;
+ if(amount){const a=document.createElement('small');a.className='amount';a.textContent=amount;txt.appendChild(a)}
+ wrap.append(cb,txt);return wrap;
+}
+function render(){
+ const root=document.getElementById('days');root.innerHTML='';
+ days.forEach(([name,tasks],i)=>{
+  const card=document.createElement('section');card.className='day';
+  const head=document.createElement('div');head.className='dayhead';
+  const h=document.createElement('h3');h.textContent=name;
+  const count=document.createElement('span');count.className='count';count.dataset.count=i;
+  head.append(h,count);card.append(head);
+  const prog=document.createElement('div');prog.className='day-progress';
+  const fill=document.createElement('span');fill.dataset.progress=i;prog.append(fill);card.append(prog);
+  const qtitle=document.createElement('div');qtitle.className='subhead';qtitle.textContent='📖 الورد اليومي';card.append(qtitle);
+  quran.forEach(([qid,label,amount])=>card.append(makeTask(`${name}_${qid}`,label,amount)));
+  const stitle=document.createElement('div');stitle.className='subhead';stitle.textContent='المواعيد والمهام';card.append(stitle);
+  tasks.forEach(([id,label])=>card.append(makeTask(`${name}_${id}`,label)));
+  root.append(card);
+ });
+ updateStats();updateDayCounts();
+}
+function updateStats(){
+ let qDone=0,qTotal=days.length*quran.length,allDone=0,allTotal=0;
+ days.forEach(([name,tasks])=>{
+  quran.forEach(([id])=>{allTotal++;if(state[`${name}_${id}`]){qDone++;allDone++}});
+  tasks.forEach(([id])=>{allTotal++;if(state[`${name}_${id}`])allDone++});
+ });
+ document.getElementById('qcount').textContent=`${qDone} / ${qTotal}`;
+ document.getElementById('qbar').style.width=(qDone/qTotal*100)+'%';
+ document.getElementById('allcount').textContent=`${allDone} / ${allTotal}`;
+ document.getElementById('allbar').style.width=(allDone/allTotal*100)+'%';
+}
+function updateDayCounts(){
+ days.forEach(([name,tasks],i)=>{
+  const total=quran.length+tasks.length;
+  const done=quran.filter(([id])=>state[`${name}_${id}`]).length+tasks.filter(([id])=>state[`${name}_${id}`]).length;
+  const c=document.querySelector(`[data-count="${i}"]`);if(c)c.textContent=`${done} / ${total} مكتمل`;
+  const p=document.querySelector(`[data-progress="${i}"]`);if(p)p.style.width=(done/total*100)+'%';
+ });
+}
+document.getElementById('reset').addEventListener('click',()=>{
+ if(confirm('هل تريد إعادة ضبط جميع علامات هذا الأسبوع؟')){
+  state={};try{localStorage.removeItem(KEY)}catch(e){}render();
+ }
+});
+render();
+</script></body></html>
